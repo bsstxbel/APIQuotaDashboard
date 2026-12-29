@@ -9,7 +9,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "APIQuotaDashboard",
-            path: "Sources/APIQuotaDashboard"
+            path: "Sources/APIQuotaDashboard",
+            resources: [.copy("BrandMarks")]
         ),
         .testTarget(
             name: "APIQuotaDashboardTests",

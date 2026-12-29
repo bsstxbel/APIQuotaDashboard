@@ -1,18 +1,42 @@
-# API Quota Dashboard
+<div align="center">
 
-[简体中文](README.md) · Current version: **2.2.0 (Build 28)**
+# 余刻 · Yuke
 
-API Quota Dashboard is a lightweight macOS menu bar app that brings balances, usage, and plan allowances from commonly used AI developer platforms into one place. It supports quick provider switching, scheduled refreshes, proxy settings, launch at login, and light/dark icons that can follow the system appearance.
+**See what’s left. Find out where it went.**
 
-> The current release is a Universal Binary for Apple silicon and Intel Macs and requires macOS 13.0 or later.
+A lightweight macOS menu bar app for AI plan allowances, API balances and credits.
+
+<img src="Docs/menu.png" width="540" alt="Dual quota arcs, weekly allowance and compact numbers in light and dark mode">
+
+[**Download for Mac**](https://github.com/bsstxbel/APIQuotaDashboard/releases/latest) · [Supported providers](#supported-providers) · [简体中文](README.md)
+
+macOS 13+ · Apple silicon and Intel · Source version **3.0.0 (Build 49)**
+
+</div>
+
+## Keep your work in view
+
+Pin a provider to the menu bar. Color arcs show how much is left, with compact numbers for weekly and five-hour allowances. Open the dashboard to sort by remaining quota, check freshness and response times, or set alerts for low balances and upcoming resets.
+
+## See the last 30 or 90 days
+
+<img src="Docs/usage.png" width="430" alt="Simulated weekly quota history with a multi-month heatmap and hourly chart">
+
+Each square represents one day. Darker blue means more usage. Gray marks missing data. Select a day to see hourly activity or export that month as CSV. The screenshot uses simulated data. The app interface is in Chinese.
+
+The pinned provider refreshes on its own schedule. Opening Overview, Health or Usage also samples other enabled providers. The picker shows local providers with usable readings this session and omits five-hour windows. Changes across resets, capacity changes or gaps over an hour are excluded. Offline usage may be missed. Claude and OpenAI API supply daily UTC reports only. Gemini links to its console and Qwen supplies limits only.
+
+## What happens after a spike?
+
+Click the forecast or question mark to inspect the estimate. Yuke compares the last 15 minutes with earlier activity, then looks for similar bursts on the same account and metric. With at least three matches, it uses the median rate over the following half hour of up to nine past episodes. A one-off burst carries less weight than a sustained increase. Estimates depend on future usage and sampling coverage.
 
 ## Download and install
 
-1. Download `APIQuotaDashboard-v2.2.0.zip` from [GitHub Releases](https://github.com/bsstxbel/APIQuotaDashboard/releases/latest).
-2. Extract the archive and drag `API额度看板.app` into Applications.
+1. Download the ZIP for your chosen version from [GitHub Releases](https://github.com/bsstxbel/APIQuotaDashboard/releases/latest).
+2. Extract the archive and drag `余刻.app` into Applications.
 3. Launch the app, then use its menu bar item to view quota information, switch providers, or open Settings.
 
-The current package is ad-hoc signed and has not been notarized with an Apple Developer ID. If macOS blocks the first launch, Control-click the app in Finder, choose **Open**, and confirm **Open** again. Do not disable system-wide security protections.
+The current package is ad-hoc signed and has not been notarized with an Apple Developer ID. If macOS blocks the first launch, verify the source and checksum before reviewing the app in System Settings → Privacy & Security.
 
 ## Supported providers
 
@@ -31,6 +55,9 @@ The current package is ad-hoc signed and has not been notarized with an Apple De
 | OpenAI API | Organization costs for the last 30 days | Organization Admin API key stored in macOS Keychain |
 | OpenRouter | Purchased credits, total usage, and remaining credits | Management key stored in macOS Keychain |
 | SiliconFlow | Total, topped-up, and granted balances | SiliconFlow API key stored in macOS Keychain |
+| Antigravity | Model quota, five-hour and weekly allowance, resets | Running Antigravity client or the local `agy` language service |
+| WorkBuddy | Remaining credits, total, usage in the current cycle, and package breakdown | Signed-in local WorkBuddy desktop app |
+| Qoder | Remaining subscription and add-on credits, renewal date, plan tier | Signed-in local Qoder desktop app; the first query needs Keychain approval |
 
 “Balance,” “usage,” and “subscription allowance” mean different things on different platforms. The app reports data through the currently available official APIs or local sign-in state and does not treat consumer subscriptions as developer API credit.
 
@@ -50,18 +77,6 @@ The current package is ad-hoc signed and has not been notarized with an Apple De
 
 The **General** tab also controls launch at login, system or manual proxies, icon appearance, and custom refresh intervals. To reposition the menu bar item, hold Command (⌘) and drag it; macOS remembers the position.
 
-## Highlights
-
-- Shows the active balance, token amount, or remaining percentage directly in the menu bar.
-- Switches quickly between providers and only offers providers that are configured or queryable.
-- Supports 15-second, 30-second, one-minute, two-minute, five-minute, and custom refresh intervals.
-- Supports system and manually configured proxies.
-- Supports launch at login and light, dark, transparent, or system-matched icons.
-- Offers value-only and provider-plus-value text modes, plus five-hour-only, total-only, or combined quota display when supported.
-- Copies the current quota summary or redacted diagnostics from Settings and opens the provider's official console from the menu.
-- Stores and switches between multiple DeepSeek accounts.
-- Stores API keys in macOS Keychain rather than plain-text configuration files.
-
 ## Build from source
 
 ### Requirements
@@ -79,7 +94,7 @@ swift build -c release
 
 SwiftPM places the executable at `.build/release/APIQuotaDashboard`. The downloadable GitHub Release is packaged separately as a macOS app bundle.
 
-`Scripts/release.sh` reproducibly builds the app bundle, Universal Binary, ad-hoc signature, ZIP, and SHA-256 checksum.
+Run `bash Scripts/release.sh` to read the version from Info.plist, test, build, sign, verify the ZIP, archive the previous package and update local documentation. Use `--sync` for metadata only or `--check` for read-only verification.
 
 ## Configuration and security
 
@@ -92,24 +107,6 @@ SwiftPM places the executable at `.build/release/APIQuotaDashboard`. The downloa
 
 You should still review network requests, credential permissions, and third-party terms before use. Provider API changes may temporarily break individual queries.
 
-## What's new in 2.2.0
-
-- Merges the previously unpublished 2.1.2 work: Doubao consumer-plan quota now refreshes in the background, with seven-day allowance above the five-hour allowance and its reset time.
-- Doubao uses only the local signed-in session with the official quota endpoint; it does not read chats or save login credentials.
-- Adds Zhipu GLM token/request resource packs, including remaining amount, scope, expiry, and account balance.
-- Shows the combined effective GLM token packs in the menu bar while retaining model-specific and request-pack details in the expanded menu.
-- Reads only the local Chrome session for `open.bigmodel.cn` and sends it only to the official Zhipu endpoints; regular API keys are not used for resource-pack queries.
-- Automatically adds GLM to eligible upgraded configurations and updates console links and bilingual guidance.
-- Expands the full test suite to 27 tests, including scoped GLM resource packs, account balances, and provider capabilities.
-
-## Checksum
-
-`APIQuotaDashboard-v2.2.0.zip`
-
-```text
-SHA-256: bc365c5df616a720758f24bc6e6e9e83692422701d50429a467df95039b890d9
-```
-
 ## Disclaimer
 
-This project is not affiliated with or endorsed by DeepSeek, Volcengine, Doubao, Zhipu AI, OpenAI, Anthropic, Google, Moonshot AI, Alibaba Cloud, or MiniMax. All product names and trademarks belong to their respective owners.
+This project is not affiliated with or endorsed by DeepSeek, Volcengine, Doubao, Zhipu AI, OpenAI, Anthropic, Google, Moonshot AI, Alibaba Cloud, MiniMax, Antigravity, WorkBuddy, or Qoder. All product names and trademarks belong to their respective owners.

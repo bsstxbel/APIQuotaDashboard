@@ -10,6 +10,8 @@ struct DoubaoQuotaSummary: Equatable {
     let currentPeriodRemaining: Double
     let lastSevenDaysRemaining: Double
     let resetHint: String?
+    var shortReset: Date?
+    var weekReset: Date?
 
     var menuBarTitle: String { currentPeriod }
 
@@ -43,7 +45,7 @@ enum DoubaoQuotaReadError: LocalizedError {
         case .sessionUnavailable:
             return "未找到豆包登录会话；请先在豆包客户端登录"
         case .keychainAccessDenied:
-            return "无法读取本机豆包登录会话；请允许 API 额度看板访问钥匙串后重试"
+            return "无法读取本机豆包登录会话；请允许余刻访问钥匙串后重试"
         case .cookieReadFailed:
             return "无法读取本机豆包登录会话"
         case .invalidCookie:
@@ -120,15 +122,13 @@ enum DoubaoQuotaReader {
     private static let recordSeparator = "\u{1F}"
     private static let windowsEpochOffset: TimeInterval = 11_644_473_600
 
-    static func fetch(session: URLSession = .shared) async throws -> DoubaoQuotaSummary {
+    static func fetch(send: QuotaTransport) async throws -> DoubaoQuotaSummary {
         guard FileManager.default.fileExists(atPath: "/Applications/Doubao.app")
                 || FileManager.default.fileExists(atPath: "/Applications/豆包.app") else {
             throw DoubaoQuotaReadError.clientNotInstalled
         }
 
-        let cookieHeader = try await Task.detached(priority: .userInitiated) {
-            try sessionCookieHeader()
-        }.value
+        let cookieHeader = try await sessionCookieHeader()
 
         var request = URLRequest(url: quotaURL)
         request.httpMethod = "POST"
@@ -139,7 +139,7 @@ enum DoubaoQuotaReader {
         request.setValue("https://www.doubao.com/member/quota-management", forHTTPHeaderField: "Referer")
         request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/147 Safari/537.36", forHTTPHeaderField: "User-Agent")
 
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await send(request)
         guard let httpResponse = response as? HTTPURLResponse,
               (200 ... 299).contains(httpResponse.statusCode) else {
             throw DoubaoQuotaReadError.requestFailed
@@ -166,11 +166,12 @@ enum DoubaoQuotaReader {
             lastSevenDays: remainingText(for: week),
             currentPeriodRemaining: remainingPercent(for: current),
             lastSevenDaysRemaining: remainingPercent(for: week),
-            resetHint: resetText(for: current, now: now)
+            resetHint: resetText(for: current, now: now),
+            shortReset: resetDate(current), weekReset: resetDate(week)
         )
     }
 
-    private static func sessionCookieHeader() throws -> String {
+    private static func sessionCookieHeader() async throws -> String {
         let databaseURL = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(cookieDatabaseRelativePath)
         guard FileManager.default.fileExists(atPath: databaseURL.path) else {
@@ -179,7 +180,7 @@ enum DoubaoQuotaReader {
 
         let password = try safeStoragePassword()
         let key = try deriveKey(from: password)
-        let records = try readCookieRecords(from: databaseURL)
+        let records = try await readCookieRecords(from: databaseURL)
         let cookies = try records.compactMap { record -> String? in
             guard quotaURL.path.hasPrefix(record.path),
                   let value = try decryptCookie(record, with: key),
@@ -209,7 +210,7 @@ enum DoubaoQuotaReader {
         return password
     }
 
-    private static func readCookieRecords(from databaseURL: URL) throws -> [CookieRecord] {
+    private static func readCookieRecords(from databaseURL: URL) async throws -> [CookieRecord] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
         let now = Int64((Date().timeIntervalSince1970 + windowsEpochOffset) * 1_000_000)
@@ -222,14 +223,10 @@ enum DoubaoQuotaReader {
         ORDER BY length(path) DESC;
         """
         process.arguments = ["-readonly", "-separator", recordSeparator, databaseURL.path, sql]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw DoubaoQuotaReadError.cookieReadFailed }
-
-        let text = String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let data: Data
+        do { data = try await BalanceService.runCommand(process, timeout: 8) }
+        catch { throw DoubaoQuotaReadError.cookieReadFailed }
+        let text = String(decoding: data, as: UTF8.self)
         return text.split(whereSeparator: \.isNewline).compactMap { line in
             let parts = line.components(separatedBy: recordSeparator)
             guard parts.count == 4 else { return nil }
@@ -298,6 +295,11 @@ enum DoubaoQuotaReader {
     private static func remainingText(for limit: DoubaoQuotaResponse.WindowLimit) -> String {
         if limit.lessThanOnePercent == true { return ">99%" }
         return percentText(remainingPercent(for: limit))
+    }
+
+    private static func resetDate(_ limit: DoubaoQuotaResponse.WindowLimit) -> Date? {
+        guard let raw = limit.endTime, raw > 0 else { return nil }
+        return Date(timeIntervalSince1970: raw > 10_000_000_000 ? raw / 1000 : raw)
     }
 
     private static func resetText(for limit: DoubaoQuotaResponse.WindowLimit, now: Date) -> String? {

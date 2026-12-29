@@ -40,6 +40,10 @@ enum ProviderDiscovery {
             "/Applications/MiniMax.app", home + "/Applications/MiniMax.app",
             "/opt/homebrew/bin/mmx", "/usr/local/bin/mmx", home + "/.local/bin/mmx"
         ],
+        .antigravity: [
+            "/Applications/Antigravity.app", home + "/Applications/Antigravity.app",
+            "/opt/homebrew/bin/agy", "/usr/local/bin/agy", home + "/.local/bin/agy"
+        ],
         .wenxin: [
             "/Applications/文心一言.app", "/Applications/文小言.app",
             home + "/Applications/文心一言.app", home + "/Applications/文小言.app"
@@ -60,9 +64,9 @@ enum ProviderDiscovery {
 }
 
 enum DeepSeekKeychain {
-    private static let service = "com.bsstxbel.api-quota-dashboard.deepseek"
+    static let service = "com.bsstxbel.api-quota-dashboard.deepseek"
 
-    static func save(account: String, apiKey: String) -> Bool {
+    static func save(account: String, apiKey: String, service: String = service) -> Bool {
         let account = account.trimmingCharacters(in: .whitespacesAndNewlines)
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !account.isEmpty, !apiKey.isEmpty, let data = apiKey.data(using: .utf8) else { return false }
@@ -80,7 +84,7 @@ enum DeepSeekKeychain {
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 
-    static func apiKey(account: String) -> String? {
+    static func apiKey(account: String, service: String = service) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -107,7 +111,7 @@ enum DeepSeekKeychain {
         return entries.compactMap { $0[kSecAttrAccount as String] as? String }.sorted()
     }
 
-    static func delete(account: String) -> Bool {
+    static func delete(account: String, service: String = service) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

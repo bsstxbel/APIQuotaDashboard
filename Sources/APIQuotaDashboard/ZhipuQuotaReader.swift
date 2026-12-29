@@ -70,6 +70,9 @@ struct ZhipuQuotaSummary: Equatable {
             ))
         }
 
+        if Set(tokenPackages.map { $0.suitableScene }).count > 1 {
+            result.append(("适用范围", "含模型专属包，各模型可用量不同"))
+        }
         for package in effectivePackages.prefix(8) {
             result.append((
                 Self.shortPackageName(package.name),
@@ -103,7 +106,7 @@ struct ZhipuQuotaSummary: Equatable {
         return formatter.string(from: earliest.0)
     }
 
-    private static func parseDate(_ value: String) -> Date? {
+    static func parseDate(_ value: String) -> Date? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
@@ -158,7 +161,7 @@ enum ZhipuQuotaReadError: LocalizedError {
         case .sessionUnavailable:
             return "未找到智谱登录会话；请先在 Chrome 登录 open.bigmodel.cn"
         case .keychainAccessDenied:
-            return "无法读取 Chrome 登录会话；请允许 API 额度看板访问 Chrome Safe Storage 后重试"
+            return "无法读取 Chrome 登录会话；请允许余刻访问 Chrome Safe Storage 后重试"
         case .cookieReadFailed:
             return "无法读取本机 Chrome 中的智谱登录会话"
         case .sessionExpired:
@@ -191,17 +194,15 @@ enum ZhipuQuotaReader {
         !cookieDatabaseURLs().isEmpty
     }
 
-    static func fetch(session: URLSession = .shared) async throws -> ZhipuQuotaSummary {
-        let tokens = try await Task.detached(priority: .userInitiated) {
-            try sessionTokens()
-        }.value
+    static func fetch(send: QuotaTransport) async throws -> ZhipuQuotaSummary {
+        let tokens = try await sessionTokens()
 
         var sawExpiredSession = false
         for token in tokens {
             do {
-                let packageData = try await request(resourcePackageURL, token: token, session: session)
+                let packageData = try await request(resourcePackageURL, token: token, send: send)
                 var summary = try parseQuotaResponse(packageData)
-                if let financeData = try? await request(financeURL, token: token, session: session),
+                if let financeData = try? await request(financeURL, token: token, send: send),
                    let finance = try? parseFinanceResponse(financeData) {
                     summary = ZhipuQuotaSummary(packages: summary.packages, financeBalance: finance)
                 }
@@ -254,7 +255,7 @@ enum ZhipuQuotaReader {
         )
     }
 
-    private static func request(_ url: URL, token: String, session: URLSession) async throws -> Data {
+    private static func request(_ url: URL, token: String, send: QuotaTransport) async throws -> Data {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 20
@@ -272,7 +273,7 @@ enum ZhipuQuotaReader {
             forHTTPHeaderField: "User-Agent"
         )
 
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await send(request)
         guard let http = response as? HTTPURLResponse else {
             throw ZhipuQuotaReadError.requestFailed
         }
@@ -285,7 +286,7 @@ enum ZhipuQuotaReader {
         return data
     }
 
-    private static func sessionTokens() throws -> [String] {
+    private static func sessionTokens() async throws -> [String] {
         let databases = cookieDatabaseURLs()
         guard !databases.isEmpty else { throw ZhipuQuotaReadError.chromeUnavailable }
         let password = try safeStoragePassword()
@@ -295,7 +296,7 @@ enum ZhipuQuotaReader {
 
         for database in databases {
             do {
-                let records = try readCookieRecords(from: database)
+                let records = try await readCookieRecords(from: database)
                 readAnyDatabase = true
                 for record in records {
                     let value = !record.plainValue.isEmpty
@@ -346,7 +347,7 @@ enum ZhipuQuotaReader {
         return password
     }
 
-    private static func readCookieRecords(from databaseURL: URL) throws -> [ZhipuCookieRecord] {
+    private static func readCookieRecords(from databaseURL: URL) async throws -> [ZhipuCookieRecord] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
         let now = Int64((Date().timeIntervalSince1970 + windowsEpochOffset) * 1_000_000)
@@ -359,14 +360,10 @@ enum ZhipuQuotaReader {
         ORDER BY last_access_utc DESC;
         """
         process.arguments = ["-readonly", "-separator", recordSeparator, databaseURL.path, sql]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw ZhipuQuotaReadError.cookieReadFailed }
-
-        let text = String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let data: Data
+        do { data = try await BalanceService.runCommand(process, timeout: 8) }
+        catch { throw ZhipuQuotaReadError.cookieReadFailed }
+        let text = String(decoding: data, as: UTF8.self)
         return text.split(whereSeparator: \.isNewline).compactMap { line in
             let parts = line.components(separatedBy: recordSeparator)
             guard parts.count == 5 else { return nil }

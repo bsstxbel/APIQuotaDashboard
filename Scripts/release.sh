@@ -1,107 +1,69 @@
 #!/bin/bash
 set -euo pipefail
-
-VERSION="${1:-2.2.0}"
-BUILD_NUMBER="${2:-28}"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-WORKSPACE_DIR="$(cd "$PROJECT_DIR/../.." && pwd)"
-CURRENT_DIR="$WORKSPACE_DIR/02_发布版本/当前版本"
-HISTORY_DIR="$WORKSPACE_DIR/02_发布版本/历史版本"
-DERIVED_DATA="$PROJECT_DIR/.build/release-$VERSION-$BUILD_NUMBER"
-APP_PATH="$DERIVED_DATA/Build/Products/Release/API额度看板.app"
-ARCHIVE_NAME="APIQuotaDashboard-v$VERSION.zip"
-ARCHIVE_PATH="$CURRENT_DIR/$ARCHIVE_NAME"
-TEMP_ARCHIVE="$PROJECT_DIR/.build/$ARCHIVE_NAME.pending"
-SIGNING_DIR="$(mktemp -d /private/tmp/api-quota-release.XXXXXX)"
-SIGNED_APP_PATH="$SIGNING_DIR/API额度看板.app"
-LEGACY_ICON_SHA256="80d3d3e5ed573cdb10f23b09323278be562a267c6c4ab826c725817f0babeb52"
-
-trap 'rm -rf "$SIGNING_DIR"' EXIT
-
-INFO_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PROJECT_DIR/Info.plist")
-INFO_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PROJECT_DIR/Info.plist")
-if [[ "$INFO_VERSION" != "$VERSION" || "$INFO_BUILD" != "$BUILD_NUMBER" ]]; then
-  echo "Info.plist is $INFO_VERSION ($INFO_BUILD), expected $VERSION ($BUILD_NUMBER)." >&2
+cd "$(dirname "$0")/.."
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+export PYTHONDONTWRITEBYTECODE=1
+metadata() { python3 Scripts/release_metadata.py "$@"; }
+case "${1:-}" in
+  --check|--sync) metadata "$1"; exit ;;
+esac
+version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+build=$(plutil -extract CFBundleVersion raw Info.plist)
+if (( $# != 0 )) && [[ $# != 2 || "$1" != "$version" || "${2:-}" != "$build" ]]; then
+  echo "Expected $version ($build) from Info.plist" >&2
   exit 1
 fi
-
-mkdir -p "$CURRENT_DIR" "$HISTORY_DIR" "$PROJECT_DIR/.build"
-
-env \
-  CLANG_MODULE_CACHE_PATH="$PROJECT_DIR/.build/ModuleCache" \
-  SWIFTPM_MODULECACHE_OVERRIDE="$PROJECT_DIR/.build/ModuleCache" \
-  swift test --package-path "$PROJECT_DIR" --disable-sandbox
-
-xcodebuild \
-  -project "$PROJECT_DIR/APIQuotaDashboard.xcodeproj" \
-  -scheme APIQuotaDashboard \
-  -configuration Release \
-  -derivedDataPath "$DERIVED_DATA" \
-  ARCHS="arm64 x86_64" \
-  ONLY_ACTIVE_ARCH=NO \
-  CODE_SIGNING_ALLOWED=NO \
-  clean build
-
-if [[ ! -d "$APP_PATH" ]]; then
-  echo "Release app was not produced at $APP_PATH" >&2
-  exit 1
-fi
-
-APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")
-APP_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Contents/Info.plist")
-APP_IDENTIFIER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")
-if [[ "$APP_VERSION" != "$VERSION" || "$APP_BUILD" != "$BUILD_NUMBER" ]]; then
-  echo "Built app metadata mismatch: $APP_VERSION ($APP_BUILD)." >&2
-  exit 1
-fi
-if [[ "$APP_IDENTIFIER" != "com.bsstxbel.api-quota-dashboard.v3" ]]; then
-  echo "Unexpected bundle identifier: $APP_IDENTIFIER" >&2
-  exit 1
-fi
-
-ARCHITECTURES=$(lipo -archs "$APP_PATH/Contents/MacOS/APIQuotaDashboard")
-if [[ "$ARCHITECTURES" != *arm64* || "$ARCHITECTURES" != *x86_64* ]]; then
-  echo "Expected a Universal Binary, got: $ARCHITECTURES" >&2
-  exit 1
-fi
-
-if [[ ! -f "$APP_PATH/Contents/Resources/Assets.car" ]]; then
-  echo "Adaptive Icon Composer asset was not compiled." >&2
-  exit 1
-fi
-COMPILED_ICON_SHA256=$(shasum -a 256 "$APP_PATH/Contents/Resources/APIQuotaDashboard.icns" | awk '{print $1}')
-if [[ "$COMPILED_ICON_SHA256" == "$LEGACY_ICON_SHA256" ]]; then
-  echo "The compiled app still contains the 1.5.x static icon." >&2
-  exit 1
-fi
-
-# File-provider workspaces may immediately reattach Finder/resource-fork xattrs
-# to a freshly built app. Stage the exact build product outside the provider
-# workspace, strip metadata there, and sign/package that clean copy.
-ditto --norsrc "$APP_PATH" "$SIGNED_APP_PATH"
-xattr -cr "$SIGNED_APP_PATH"
-codesign --force --deep --sign - "$SIGNED_APP_PATH"
-codesign --verify --deep --strict --verbose=2 "$SIGNED_APP_PATH"
-
-ditto -c -k --sequesterRsrc --keepParent "$SIGNED_APP_PATH" "$TEMP_ARCHIVE"
-unzip -t "$TEMP_ARCHIVE"
-
-shopt -s nullglob
-for existing in "$CURRENT_DIR"/API额度看板-v*.zip "$CURRENT_DIR"/APIQuotaDashboard-v*.zip; do
-  if [[ "$existing" != "$ARCHIVE_PATH" ]]; then
-    mv "$existing" "$HISTORY_DIR/$(basename "$existing")"
-  fi
+python3 Scripts/test_release_metadata.py
+metadata --sync
+stage=$(mktemp -d /private/tmp/api-quota-release.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+app="$stage/余刻.app"
+bin=Contents/MacOS/APIQuotaDashboard
+archive="$stage/APIQuotaDashboard-v$version-build$build.zip"
+xcrun swift test --scratch-path "$stage/tests"
+case "${API_QUOTA_BUILD:-xcode}" in
+  xcode)
+    flags=()
+    if [[ "${API_QUOTA_DISABLE_SWIFT_SANDBOX:-}" == 1 ]]; then
+      flags+=("OTHER_SWIFT_FLAGS=\$(inherited) -disable-sandbox")
+    fi
+    xcodebuild -project APIQuotaDashboard.xcodeproj -scheme APIQuotaDashboard \
+      -destination generic/platform=macOS -configuration Release -derivedDataPath "$stage/derived" \
+      ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+      ${flags[@]+"${flags[@]}"} build
+    ditto --norsrc "$stage/derived/Build/Products/Release/余刻.app" "$app"
+    ;;
+  swiftc)
+    installed=/Applications/余刻.app
+    codesign --verify --deep --strict "$installed"
+    resources="$app/Contents/Resources"
+    mkdir -p "$resources" "$app/Contents/MacOS"
+    cp Info.plist "$app/Contents/"
+    cp "$installed/Contents/Resources/"{Assets.car,APIQuotaDashboard.icns} "$resources/"
+    cp -R Sources/APIQuotaDashboard/BrandMarks "$resources/"
+    cp Resources/APIQuotaDashboardDark.icns "$resources/"
+    for arch in arm64 x86_64; do
+      xcrun swiftc -swift-version 5 -O -whole-module-optimization -parse-as-library \
+        -target "$arch-apple-macosx13.0" -module-name APIQuotaDashboard \
+        Sources/APIQuotaDashboard/*.swift -o "$stage/$arch"
+    done
+    lipo -create "$stage/arm64" "$stage/x86_64" -output "$app/$bin"
+    ;;
+  *) echo "Unknown API_QUOTA_BUILD" >&2; exit 1 ;;
+esac
+xattr -cr "$app"
+codesign --force --deep --sign - "$app"
+codesign --verify --deep --strict "$app"
+python3 -m zipfile -c "$archive" "$app"
+unzip -tq "$archive"
+ditto -x -k "$archive" "$stage/verify"
+verified="$stage/verify/余刻.app"
+diff -qr "$app" "$verified"
+codesign --verify --deep --strict "$verified"
+lipo -archs "$verified/$bin" | grep -Eq '^(arm64 x86_64|x86_64 arm64)$'
+for asset in Assets.car APIQuotaDashboard.icns APIQuotaDashboardDark.icns; do
+  test -s "$verified/Contents/Resources/$asset"
 done
-shopt -u nullglob
-
-mv -f "$TEMP_ARCHIVE" "$ARCHIVE_PATH"
-CHECKSUM=$(shasum -a 256 "$ARCHIVE_PATH" | awk '{print $1}')
-printf '%s  %s\n' "$CHECKSUM" "$ARCHIVE_NAME" > "$CURRENT_DIR/SHA256校验值.txt"
-printf '%s  %s\n' "$CHECKSUM" "$ARCHIVE_NAME" > "$WORKSPACE_DIR/04_文档/SHA256校验值.txt"
-
-echo "Release ready: $ARCHIVE_PATH"
-echo "Version: $APP_VERSION ($APP_BUILD)"
-echo "Bundle ID: $APP_IDENTIFIER"
-echo "Architectures: $ARCHITECTURES"
-echo "SHA-256: $CHECKSUM"
+legacy=80d3d3e5ed573cdb10f23b09323278be562a267c6c4ab826c725817f0babeb52
+[[ "$(shasum -a 256 "$verified/Contents/Resources/APIQuotaDashboard.icns")" != "$legacy"* ]]
+metadata --publish "$archive"

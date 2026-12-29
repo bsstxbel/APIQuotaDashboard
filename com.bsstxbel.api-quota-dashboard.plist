@@ -9,7 +9,7 @@
         <string>/usr/bin/open</string>
         <string>-g</string>
         <string>-a</string>
-        <string>/Applications/API额度看板.app</string>
+        <string>/Applications/余刻.app</string>
     </array>
     <key>RunAtLoad</key>
     <true/>

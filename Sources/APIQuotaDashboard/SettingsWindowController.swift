@@ -1,5 +1,9 @@
 import AppKit
 
+private final class SettingsDocument: NSView {
+    override var isFlipped: Bool { true }
+}
+
 private final class ProviderCardView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
@@ -22,7 +26,7 @@ private final class ProviderCardView: NSView {
     }
 }
 
-final class SettingsWindowController: NSWindowController {
+final class SettingsWindowController: NSObject {
     private let service: BalanceService
     private var providerButtons: [Provider: NSButton] = [:]
     private var providerCards: [String: NSView] = [:]
@@ -48,58 +52,25 @@ final class SettingsWindowController: NSWindowController {
     private let iconPopup = NSPopUpButton()
     private let menuBarDisplayPopup = NSPopUpButton()
     private let menuBarQuotaDisplayPopup = NSPopUpButton()
+    private let adaptiveButton = NSButton(checkboxWithTitle: "智能刷新（额度长时间不变时降低频率）", target: nil, action: nil)
+    private var shownInterval: Double?
     private let refreshPopup = NSPopUpButton()
     private let customRefreshField = NSTextField()
 
+    private(set) var pages: [Panel: NSView] = [:]
+
     init(service: BalanceService) {
         self.service = service
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 620, height: 650),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "设置"
-        window.minSize = NSSize(width: 560, height: 520)
-        window.center()
-        super.init(window: window)
-        buildInterface()
+        super.init()
+        pages = [.general: makeGeneralView(), .platforms: makeProvidersView(), .accounts: makeAccountsView()]
         reloadAll()
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    private func buildInterface() {
-        guard let content = window?.contentView else { return }
-        let tabs = NSTabView()
-        tabs.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(tabs)
-        NSLayoutConstraint.activate([
-            tabs.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
-            tabs.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
-            tabs.topAnchor.constraint(equalTo: content.topAnchor, constant: 18),
-            tabs.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -18)
-        ])
-
-        let general = NSTabViewItem(identifier: "general")
-        general.label = "通用"
-        general.view = makeGeneralView()
-        tabs.addTabViewItem(general)
-
-        let providers = NSTabViewItem(identifier: "providers")
-        providers.label = "提供方"
-        providers.view = makeProvidersView()
-        tabs.addTabViewItem(providers)
-
-        let accounts = NSTabViewItem(identifier: "accounts")
-        accounts.label = "账号"
-        accounts.view = makeAccountsView()
-        tabs.addTabViewItem(accounts)
+        syncMenuBarQuotaDisplayMode()
     }
 
     private func makeGeneralView() -> NSView {
         let stack = baseStack()
-
+        stack.spacing = 11
+        stack.addArrangedSubview(sectionTitle("启动与网络"))
         launchAtLoginButton.target = self
         launchAtLoginButton.action = #selector(launchAtLoginChanged)
         stack.addArrangedSubview(launchAtLoginButton)
@@ -115,6 +86,7 @@ final class SettingsWindowController: NSWindowController {
         proxyStatus.textColor = .secondaryLabelColor
         stack.addArrangedSubview(proxyStatus)
 
+        stack.addArrangedSubview(sectionTitle("菜单栏外观"))
         iconPopup.addItems(withTitles: IconAppearance.allCases.map(\.displayName))
         iconPopup.target = self
         iconPopup.action = #selector(iconChanged)
@@ -123,13 +95,17 @@ final class SettingsWindowController: NSWindowController {
         menuBarDisplayPopup.addItems(withTitles: MenuBarDisplayMode.allCases.map(\.displayName))
         menuBarDisplayPopup.target = self
         menuBarDisplayPopup.action = #selector(menuBarDisplayChanged)
-        stack.addArrangedSubview(formRow(label: "文字内容", control: menuBarDisplayPopup))
+        stack.addArrangedSubview(formRow(label: "双周期图标", control: menuBarDisplayPopup))
 
         menuBarQuotaDisplayPopup.addItems(withTitles: MenuBarQuotaDisplayMode.allCases.map(\.displayName))
         menuBarQuotaDisplayPopup.target = self
         menuBarQuotaDisplayPopup.action = #selector(menuBarQuotaDisplayChanged)
         stack.addArrangedSubview(formRow(label: "限额显示", control: menuBarQuotaDisplayPopup))
 
+        let position = NSTextField(wrappingLabelWithString:"左上为总余量，右下为 5 小时余量。按住 ⌘ 拖动菜单栏图标可调整位置。")
+        position.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(position)
+        stack.addArrangedSubview(sectionTitle("自动刷新"))
         refreshPopup.addItems(withTitles: BalanceService.allowedRefreshIntervals.map(refreshTitle))
         refreshPopup.target = self
         refreshPopup.action = #selector(refreshPresetChanged)
@@ -142,14 +118,11 @@ final class SettingsWindowController: NSWindowController {
         customRow.spacing = 8
         stack.addArrangedSubview(formRow(label: "自定义刷新", control: customRow))
 
-        let hint = NSTextField(wrappingLabelWithString: "系统代理会用于 Codex、DeepSeek 以及后续需要网络代理的提供方；手动代理仅在关闭系统代理时使用。")
-        hint.textColor = .secondaryLabelColor
-        stack.addArrangedSubview(hint)
-
-        let positionHint = NSTextField(wrappingLabelWithString: "菜单栏位置：按住 Command（⌘）拖动额度文字到最左侧，macOS 会自动记住该位置。系统不允许应用自行强制排序。")
-        positionHint.textColor = .secondaryLabelColor
-        stack.addArrangedSubview(positionHint)
-
+        adaptiveButton.target = self
+        adaptiveButton.action = #selector(adaptiveChanged)
+        adaptiveButton.state = service.adaptive ? .on : .off
+        stack.addArrangedSubview(adaptiveButton)
+        stack.addArrangedSubview(sectionTitle("诊断"))
         let copyActions = NSStackView()
         copyActions.orientation = .horizontal
         copyActions.spacing = 10
@@ -164,12 +137,12 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(copyActions)
         diagnosticsStatus.textColor = .secondaryLabelColor
         stack.addArrangedSubview(diagnosticsStatus)
-        return wrapped(stack)
+        return scrollWrapped(stack)
     }
 
     private func makeProvidersView() -> NSView {
         let stack = baseStack()
-        let intro = NSTextField(wrappingLabelWithString: "选择显示在“切换提供方”中的项目。需要 API Key 或网页登录的提供方，会在“账号”页完成配置后出现在这里。")
+        let intro = NSTextField(wrappingLabelWithString: "选择在总览和菜单栏中显示的平台。需要登录或密钥的平台，请先在“账号管理”中配置。")
         intro.textColor = .secondaryLabelColor
         stack.addArrangedSubview(intro)
 
@@ -186,7 +159,7 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(actions)
         providerStatus.textColor = .secondaryLabelColor
         stack.addArrangedSubview(providerStatus)
-        return wrapped(stack)
+        return scrollWrapped(stack)
     }
 
     private func makeAccountsView() -> NSView {
@@ -260,6 +233,46 @@ final class SettingsWindowController: NSWindowController {
         codexMethod.textColor = .secondaryLabelColor
         codexStatus.textColor = .secondaryLabelColor
         addProviderCard(to: stack, title: "Codex", views: [codexMethod, codexStatus])
+
+        let antigravityMethod = NSTextField(wrappingLabelWithString: "查询方式：使用本机运行中的 Antigravity 客户端（或 agy CLI）语言服务，读取模型可用配额、5 小时限额与周额度；支持跟随“限额显示”配置显示 5 小时与周额度。")
+        antigravityMethod.textColor = .secondaryLabelColor
+        let openAntigravity = NSButton(title: "打开 Antigravity", target: self, action: #selector(openAntigravityApp))
+        let antigravityStatus = NSTextField(wrappingLabelWithString: AntigravityQuotaReader.isInstalled ? "已检测到本机 Antigravity 安装" : "未检测到本机 Antigravity 安装")
+        antigravityStatus.textColor = .secondaryLabelColor
+        addProviderCard(to: stack, title: "Antigravity", views: [antigravityMethod, antigravityStatus, openAntigravity])
+
+        let workBuddyMethod = NSTextField(wrappingLabelWithString: "查询方式：复用本机已登录的 WorkBuddy 桌面客户端会话，只读查询官方计费接口的账户积分（剩余 / 总量 / 本期已用）。不会读取对话内容，也不会保存登录凭证。")
+        workBuddyMethod.textColor = .secondaryLabelColor
+        let workBuddySteps = NSTextField(wrappingLabelWithString: "请先在 WorkBuddy 客户端完成登录。软件仅向官方域名发送一次只读请求；若提示登录状态过期，请在客户端重新登录后点击刷新。")
+        workBuddySteps.textColor = .secondaryLabelColor
+        let workBuddyStatus = NSTextField(
+            wrappingLabelWithString: WorkBuddyCreditReader.hasLocalSession
+                ? "已检测到本机 WorkBuddy 登录状态"
+                : "未检测到本机 WorkBuddy 登录状态"
+        )
+        workBuddyStatus.textColor = .secondaryLabelColor
+        addProviderCard(
+            to: stack,
+            title: Provider.workbuddy.displayName,
+            views: [workBuddyMethod, workBuddySteps, workBuddyStatus]
+        )
+
+        let qoderMethod = NSTextField(wrappingLabelWithString: "查询方式：复用本机已登录的 Qoder 桌面客户端会话（解密客户端自己保存的 auth.v1.dat），只读查询订阅额度与加量包剩余积分。不会读取对话内容，不展示账号手机号，也不会保存登录凭证。")
+        qoderMethod.textColor = .secondaryLabelColor
+        let qoderSteps = NSTextField(wrappingLabelWithString: "请先在 Qoder 客户端完成登录。首次查询时 macOS 会弹窗请求访问「Qoder CN App Safe Storage」钥匙串条目，请选择「始终允许」，否则会提示钥匙串不可访问。软件仅向 Qoder 官方域名发送一次只读请求；若提示登录状态过期，请在客户端重新登录后点击刷新。")
+        qoderSteps.textColor = .secondaryLabelColor
+        let qoderStatus = NSTextField(
+            wrappingLabelWithString: QoderCreditReader.hasLocalSession
+                ? "已检测到本机 Qoder 登录状态"
+                : "未检测到本机 Qoder 登录状态"
+        )
+        qoderStatus.textColor = .secondaryLabelColor
+        let openQoder = NSButton(title: "打开 Qoder", target: self, action: #selector(openQoderApp))
+        addProviderCard(
+            to: stack,
+            title: Provider.qoder.displayName,
+            views: [qoderMethod, qoderSteps, qoderStatus, openQoder]
+        )
 
         addCredentialSection(
             to: stack,
@@ -399,15 +412,9 @@ final class SettingsWindowController: NSWindowController {
         return stack
     }
 
-    private func wrapped(_ stack: NSStackView) -> NSView {
-        let view = NSView()
-        view.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18),
-            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 22)
-        ])
-        return view
+    @objc private func adaptiveChanged() {
+        service.setAdaptive(adaptiveButton.state == .on)
+        adaptiveButton.state = service.adaptive ? .on : .off
     }
 
     private func scrollWrapped(_ stack: NSStackView) -> NSView {
@@ -417,7 +424,7 @@ final class SettingsWindowController: NSWindowController {
         scroll.horizontalScrollElasticity = .none
         scroll.drawsBackground = false
 
-        let document = NSView()
+        let document = SettingsDocument()
         document.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(stack)
         scroll.documentView = document
@@ -425,11 +432,14 @@ final class SettingsWindowController: NSWindowController {
             stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 18),
             stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -18),
             stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 22),
-            stack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -22),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: document.bottomAnchor, constant: -22),
             document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
             document.heightAnchor.constraint(greaterThanOrEqualTo: scroll.contentView.heightAnchor)
         ])
 
+        let fit = document.heightAnchor.constraint(equalTo: scroll.contentView.heightAnchor)
+        fit.priority = .defaultLow
+        fit.isActive = true
         return scroll
     }
 
@@ -489,14 +499,20 @@ final class SettingsWindowController: NSWindowController {
     }
 
     func syncMenuBarQuotaDisplayMode() {
+        if shownInterval != service.refreshIntervalSeconds {
+            shownInterval = service.refreshIntervalSeconds
+            refreshPopup.selectItem(at: BalanceService.allowedRefreshIntervals.firstIndex(of: service.refreshIntervalSeconds) ?? -1)
+            customRefreshField.stringValue = String(Int(service.refreshIntervalSeconds))
+        }
         if let index = MenuBarQuotaDisplayMode.allCases.firstIndex(of: service.menuBarQuotaDisplayMode) {
             menuBarQuotaDisplayPopup.selectItem(at: index)
         }
     }
 
     private func reloadProviderButtons() {
+        let available = Set(service.providersAvailableForDisplay + service.enabledProviders)
         for (provider, button) in providerButtons {
-            button.isHidden = !service.providersAvailableForDisplay.contains(provider)
+            button.isHidden = !available.contains(provider)
             button.state = service.enabledProviders.contains(provider) ? .on : .off
         }
     }
@@ -578,7 +594,9 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func saveProviders() {
         let selected = Provider.queryableCases.filter { providerButtons[$0]?.state == .on }
+        guard !selected.isEmpty else { showError("请至少选择一个提供方。"); return }
         service.setEnabledProviders(selected)
+        guard service.enabledProviders == selected else { return }
         reloadAll()
         providerStatus.stringValue = "已保存"
     }
@@ -650,7 +668,7 @@ final class SettingsWindowController: NSWindowController {
         let authURL = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".codex/auth.json")
         codexStatus.stringValue = FileManager.default.fileExists(atPath: authURL.path)
-            ? "当前状态：已检测到本机 Codex 登录，可直接切换并查询"
+            ? "当前状态：已检测到登录文件，凭证有效性以查询结果为准"
             : "当前状态：未检测到 Codex 登录，请先在 Codex 中完成登录"
     }
 
@@ -670,7 +688,7 @@ final class SettingsWindowController: NSWindowController {
         let workspace = provider == .qwen ? qwenWorkspaceField.stringValue : nil
         guard service.saveCredential(for: provider, apiKey: field.stringValue, workspaceID: workspace) else {
             showError(provider == .qwen
-                ? "API Key 和 Workspace ID 均不能为空，或者钥匙串写入失败。"
+                ? "请检查 API Key、Workspace ID 格式和钥匙串权限。"
                 : "API Key 不能为空，或者钥匙串写入失败。")
             return
         }
@@ -686,7 +704,7 @@ final class SettingsWindowController: NSWindowController {
             title: "删除 \(provider.displayName) 凭证？",
             detail: "将从钥匙串删除该提供方的凭证，此操作无法撤销。"
         ) else { return }
-        _ = service.deleteCredential(for: provider)
+        guard service.deleteCredential(for: provider) else { showError("凭证未能删除，请检查钥匙串权限。"); return }
         reloadCredentialStatuses()
         reloadProviderButtons()
     }
@@ -704,6 +722,33 @@ final class SettingsWindowController: NSWindowController {
     @objc private func clearGeminiLogin() {
         service.setGeminiLoginConfirmed(false)
         reloadProviderButtons()
+    }
+
+    @objc private func openAntigravityApp() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.antigravity") {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        } else if FileManager.default.fileExists(atPath: "/Applications/Antigravity.app") {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Antigravity.app"))
+        } else if let url = Provider.antigravity.dashboardURL {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func openQoderApp() {
+        for bundleIdentifier in ["com.qoder.cn.app", "com.qoder.app"] {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                return
+            }
+        }
+        let fm = FileManager.default
+        for path in ["/Applications/Qoder CN.app", "/Applications/Qoder.app"] where fm.fileExists(atPath: path) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            return
+        }
+        if let url = Provider.qoder.dashboardURL {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func filterAccountCards() {

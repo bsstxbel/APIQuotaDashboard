@@ -7,23 +7,57 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* DeepSeekBalanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* DeepSeekBalanceApp.swift */; };
+		A10000000000000000000027 /* BalanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* BalanceService.swift */; };
+		A10000000000000000000031 /* DashboardServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000031 /* DashboardServices.swift */; };
+		A10000000000000000000030 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000030 /* Dashboard.swift */; };
+		A10000000000000000000029 /* UsageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000029 /* UsageWindow.swift */; };
+		A10000000000000000000028 /* UsageHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* UsageHistory.swift */; };
+		A10000000000000000000026 /* CodexUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* CodexUsage.swift */; };
+		A10000000000000000000025 /* APIKeyProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* APIKeyProviders.swift */; };
+		A10000000000000000000024 /* RequestPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* RequestPolicy.swift */; };
+		A10000000000000000000023 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* CommandRunner.swift */; };
+		A10000000000000000000022 /* QuotaDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* QuotaDisplay.swift */; };
+		A10000000000000000000021 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* AppConfiguration.swift */; };
+		A10000000000000000000020 /* ProviderModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* ProviderModels.swift */; };
 		A10000000000000000000002 /* ProviderSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ProviderSupport.swift */; };
 		A10000000000000000000003 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SettingsWindowController.swift */; };
 		A1000000000000000000000B /* DoubaoQuotaReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* DoubaoQuotaReader.swift */; };
 		A1000000000000000000000C /* ZhipuQuotaReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* ZhipuQuotaReader.swift */; };
+		A1000000000000000000000D /* AntigravityQuotaReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* AntigravityQuotaReader.swift */; };
+		A1000000000000000000000E /* WorkBuddyCreditReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* WorkBuddyCreditReader.swift */; };
+		A10000000000000000000010 /* QoderCreditReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* QoderCreditReader.swift */; };
+		A10000000000000000000011 /* QuotaRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* QuotaRing.swift */; };
 		A10000000000000000000009 /* APIQuotaDashboardDark.icns in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* APIQuotaDashboardDark.icns */; };
+		A10000000000000000000032 /* BrandMarks in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000032 /* BrandMarks */; };
 		A1000000000000000000000A /* APIQuotaDashboard.icon in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* APIQuotaDashboard.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* DeepSeekBalanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekBalanceApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000027 /* BalanceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceService.swift; sourceTree = "<group>"; };
+		A20000000000000000000031 /* DashboardServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardServices.swift; sourceTree = "<group>"; };
+		A20000000000000000000030 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
+		A20000000000000000000029 /* UsageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageWindow.swift; sourceTree = "<group>"; };
+		A20000000000000000000028 /* UsageHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageHistory.swift; sourceTree = "<group>"; };
+		A20000000000000000000026 /* CodexUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexUsage.swift; sourceTree = "<group>"; };
+		A20000000000000000000025 /* APIKeyProviders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIKeyProviders.swift; sourceTree = "<group>"; };
+		A20000000000000000000024 /* RequestPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestPolicy.swift; sourceTree = "<group>"; };
+		A20000000000000000000023 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRunner.swift; sourceTree = "<group>"; };
+		A20000000000000000000022 /* QuotaDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaDisplay.swift; sourceTree = "<group>"; };
+		A20000000000000000000021 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		A20000000000000000000020 /* ProviderModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderModels.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* ProviderSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderSupport.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		A2000000000000000000000F /* DoubaoQuotaReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoubaoQuotaReader.swift; sourceTree = "<group>"; };
 		A20000000000000000000010 /* ZhipuQuotaReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZhipuQuotaReader.swift; sourceTree = "<group>"; };
-		A20000000000000000000006 /* API额度看板.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "API额度看板.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000011 /* AntigravityQuotaReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityQuotaReader.swift; sourceTree = "<group>"; };
+		A20000000000000000000012 /* WorkBuddyCreditReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkBuddyCreditReader.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* QoderCreditReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QoderCreditReader.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* QuotaRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaRing.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* 余刻.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "余刻.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2000000000000000000000D /* APIQuotaDashboardDark.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = APIQuotaDashboardDark.icns; path = Resources/APIQuotaDashboardDark.icns; sourceTree = "<group>"; };
+		A20000000000000000000032 /* BrandMarks */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BrandMarks; path = Sources/APIQuotaDashboard/BrandMarks; sourceTree = "<group>"; };
 		A2000000000000000000000E /* APIQuotaDashboard.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer; name = APIQuotaDashboard.icon; path = Resources/APIQuotaDashboard.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -44,7 +78,7 @@
 		};
 		A70000000000000000000002 /* App Sources */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A2000000000000000000000F, A20000000000000000000010, );
+			children = (A20000000000000000000001, A20000000000000000000027, A20000000000000000000031, A20000000000000000000030, A20000000000000000000029, A20000000000000000000028, A20000000000000000000026, A20000000000000000000025, A20000000000000000000024, A20000000000000000000023, A20000000000000000000022, A20000000000000000000021, A20000000000000000000020, A20000000000000000000002, A20000000000000000000003, A2000000000000000000000F, A20000000000000000000010, A20000000000000000000011, A20000000000000000000012, A20000000000000000000013, A20000000000000000000014, );
 			path = Sources/APIQuotaDashboard;
 			sourceTree = "<group>";
 		};
@@ -56,7 +90,7 @@
 		};
 		A70000000000000000000005 /* Resources */ = {
 			isa = PBXGroup;
-			children = (A2000000000000000000000E, A2000000000000000000000D, );
+			children = (A2000000000000000000000E, A2000000000000000000000D, A20000000000000000000032, );
 			name = Resources;
 			sourceTree = "<group>";
 		};
@@ -71,7 +105,7 @@
 			dependencies = ();
 			name = APIQuotaDashboard;
 			productName = APIQuotaDashboard;
-			productReference = A20000000000000000000006 /* API额度看板.app */;
+			productReference = A20000000000000000000006 /* 余刻.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -94,18 +128,18 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A60000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A, A10000000000000000000009, ); runOnlyForDeploymentPostprocessing = 0; };
+		A60000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A, A10000000000000000000009, A10000000000000000000032, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A60000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A1000000000000000000000B, A1000000000000000000000C, ); runOnlyForDeploymentPostprocessing = 0; };
+		A60000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000027, A10000000000000000000031, A10000000000000000000030, A10000000000000000000029, A10000000000000000000028, A10000000000000000000026, A10000000000000000000025, A10000000000000000000024, A10000000000000000000023, A10000000000000000000022, A10000000000000000000021, A10000000000000000000020, A10000000000000000000002, A10000000000000000000003, A1000000000000000000000B, A1000000000000000000000C, A1000000000000000000000D, A1000000000000000000000E, A10000000000000000000010, A10000000000000000000011, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
 		B10000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; }; name = Debug; };
 		B10000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 5.0; }; name = Release; };
-		B10000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = APIQuotaDashboard; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 28; ENABLE_HARDENED_RUNTIME = YES; EXECUTABLE_NAME = APIQuotaDashboard; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 2.2.0; PRODUCT_BUNDLE_IDENTIFIER = com.bsstxbel.api-quota-dashboard.v3; PRODUCT_NAME = "API额度看板"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Debug; };
-		B10000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = APIQuotaDashboard; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 28; ENABLE_HARDENED_RUNTIME = YES; EXECUTABLE_NAME = APIQuotaDashboard; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 2.2.0; PRODUCT_BUNDLE_IDENTIFIER = com.bsstxbel.api-quota-dashboard.v3; PRODUCT_NAME = "API额度看板"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Release; };
+		B10000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = APIQuotaDashboard; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 49; ENABLE_HARDENED_RUNTIME = YES; EXECUTABLE_NAME = APIQuotaDashboard; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 3.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.bsstxbel.api-quota-dashboard.v3; PRODUCT_NAME = "余刻"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Debug; };
+		B10000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = APIQuotaDashboard; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 49; ENABLE_HARDENED_RUNTIME = YES; EXECUTABLE_NAME = APIQuotaDashboard; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 3.0.0; PRODUCT_BUNDLE_IDENTIFIER = com.bsstxbel.api-quota-dashboard.v3; PRODUCT_NAME = "余刻"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
